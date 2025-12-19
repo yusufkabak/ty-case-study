@@ -1,0 +1,21 @@
+{
+  "name": "{{ kafka_connect_connector_name }}",
+  "config": {
+    "connector.class": "io.confluent.connect.http.HttpSourceConnector",
+    "tasks.max": "1",
+
+    "url": "{{ kafka_connect_http_url }}",
+
+    "topic.name.pattern": "{{ kafka_connect_target_topic }}",
+
+    "confluent.topic.bootstrap.servers": "{{ kafka_bootstrap_servers }}",
+    "confluent.topic.replication.factor": "3",
+
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+
+    "confluent.license": "",
+    "http.offset.mode": "SIMPLE_INCREMENTING",
+    "http.initial.offset": 0
+  }
+}

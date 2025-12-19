@@ -1,0 +1,53 @@
+################################
+# OS / Editor
+################################
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+################################
+# Python (backend-api)
+################################
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+
+backend-api/.venv/
+backend-api/.env
+backend-api/*.log
+
+################################
+# Terraform
+################################
+**/.terraform/
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.backup
+**/.terraform.tfstate.lock.info
+*.tfplan
+
+# Terraform generated artifacts (keys, bundles, inventory)
+infra/terraform/.generated/
+
+################################
+# Vagrant
+################################
+infra/vagrant/.vagrant/
+*.box
+
+################################
+# Archives / Bundles
+################################
+*.tgz
+*.zip
+
+################################

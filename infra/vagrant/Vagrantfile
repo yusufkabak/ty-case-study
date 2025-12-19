@@ -1,0 +1,71 @@
+Vagrant.configure("2") do |config|
+  config.vm.box = "generic/ubuntu2204"
+
+  config.vm.network "public_network", bridge: (ENV['HYPERV_SWITCH'] || "Default Switch")
+
+  config.vm.provider "hyperv" do |h|
+    h.vmname = "ty-datastreaming"
+    h.memory = 1024
+    h.cpus   = 4
+  end
+
+config.vm.define "ansible-contoller-1" do |vm|
+  vm.vm.hostname = "ansible-contoller-1"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo ansible > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-broker-1" do |vm|
+  vm.vm.hostname = "kafka-broker-1"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo broker > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-broker-2" do |vm|
+  vm.vm.hostname = "kafka-broker-2"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo broker > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-broker-3" do |vm|
+  vm.vm.hostname = "kafka-broker-3"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-2 > /etc/cluster_rack && echo broker > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-broker-4" do |vm|
+  vm.vm.hostname = "kafka-broker-4"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-2 > /etc/cluster_rack && echo broker > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-controller-1" do |vm|
+  vm.vm.hostname = "kafka-controller-1"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo controller > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-controller-2" do |vm|
+  vm.vm.hostname = "kafka-controller-2"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-2 > /etc/cluster_rack && echo controller > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-controller-3" do |vm|
+  vm.vm.hostname = "kafka-controller-3"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-3 > /etc/cluster_rack && echo controller > /etc/cluster_role'"
+end
+
+
+config.vm.define "kafka-connect-1" do |vm|
+  vm.vm.hostname = "kafka-connect-1"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo connect > /etc/cluster_role'"
+end
+
+
+config.vm.define "observability-1" do |vm|
+  vm.vm.hostname = "observability-1"
+  vm.vm.provision "shell", inline: "sudo sh -c 'echo az-1 > /etc/cluster_rack && echo observability > /etc/cluster_role'"
+end
+
+end

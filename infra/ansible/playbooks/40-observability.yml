@@ -1,0 +1,7 @@
+---
+- name: Observability stack on observability node
+  hosts: observabilitys
+  become: true
+  roles:
+    - docker_engine
+    - observability

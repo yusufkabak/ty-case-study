@@ -1,0 +1,13 @@
+---
+observability_base_dir: /opt/observability
+
+prometheus_image: prom/prometheus:v2.49.1
+alertmanager_image: prom/alertmanager:v0.27.0
+grafana_image: grafana/grafana:10.4.3
+
+grafana_admin_user: admin
+grafana_admin_password: admin
+
+prometheus_host_port: 9090
+alertmanager_host_port: 9093
+grafana_host_port: 3000

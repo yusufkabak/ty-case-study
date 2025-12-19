@@ -1,0 +1,7 @@
+# roles/kafka_connect_compose/templates/connect-jmx.yml.j2
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+  - pattern: "kafka.connect<type=(.+), name=(.+)><>(.+):"

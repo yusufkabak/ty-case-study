@@ -1,0 +1,5 @@
+---
+collections:
+  - name: confluent.platform
+  - name: community.docker
+  - name: ansible.posix

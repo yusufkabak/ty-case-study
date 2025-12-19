@@ -1,0 +1,15 @@
+---
+kafka_process_roles: "controller"
+
+kafka_controller_custom_properties:
+  node.id: "{{ (inventory_hostname | regex_search('([0-9]+)$')) | int }}"
+
+kafka_controller_quorum_voters: >-
+  {%- for h in groups.get('kafka_controller', []) -%}
+  {{ (h | regex_search('([0-9]+)$') | int) }}@{{ hostvars[h].ansible_host | default(h) }}:{{ kafka_controller_port }}{%- if not loop.last -%},{%- endif -%}
+  {%- endfor -%}
+
+kafka_controller_listeners:
+  controller:
+    name: "{{ kafka_controller_listener_name }}"
+    port: "{{ kafka_controller_port }}"

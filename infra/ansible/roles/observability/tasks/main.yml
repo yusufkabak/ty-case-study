@@ -1,0 +1,123 @@
+---
+- name: Ensure base directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ observability_base_dir }}"
+    - "{{ observability_base_dir }}/prometheus"
+    - "{{ observability_base_dir }}/alertmanager"
+    - "{{ observability_base_dir }}/grafana/provisioning/datasources"
+    - "{{ observability_base_dir }}/grafana/provisioning/dashboards"
+    - "{{ observability_base_dir }}/grafana/dashboards"
+    - "{{ observability_base_dir }}/grafana/data"
+    - "{{ observability_base_dir }}/prometheus-data"
+
+- name: Fix ownership for Prometheus data dir (avoid queries.active permission denied)
+  ansible.builtin.file:
+    path: "{{ observability_base_dir }}/prometheus-data"
+    state: directory
+    owner: "65534"
+    group: "65534"
+    mode: "0775"
+  become: true
+
+- name: Fix ownership for Grafana data dir (avoid /var/lib/grafana not writable)
+  ansible.builtin.file:
+    path: "{{ observability_base_dir }}/grafana/data"
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: "0775"
+  become: true
+
+- name: Fix ownership for Grafana dashboards dir (read-only mount but keep safe)
+  ansible.builtin.file:
+    path: "{{ observability_base_dir }}/grafana/dashboards"
+    state: directory
+    owner: "472"
+    group: "472"
+    mode: "0755"
+  become: true
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ observability_base_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Render Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ observability_base_dir }}/prometheus/prometheus.yml"
+    mode: "0644"
+
+- name: Render Prometheus alert rules
+  ansible.builtin.template:
+    src: alert_rules.yml.j2
+    dest: "{{ observability_base_dir }}/prometheus/alert_rules.yml"
+    mode: "0644"
+
+- name: Render Alertmanager config
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ observability_base_dir }}/alertmanager/alertmanager.yml"
+    mode: "0644"
+
+- name: Render Grafana datasource provisioning
+  ansible.builtin.template:
+    src: grafana-datasource.yml.j2
+    dest: "{{ observability_base_dir }}/grafana/provisioning/datasources/prometheus.yml"
+    mode: "0644"
+
+- name: Render Grafana dashboard provisioning
+  ansible.builtin.template:
+    src: grafana-dashboards.yml.j2
+    dest: "{{ observability_base_dir }}/grafana/provisioning/dashboards/default.yml"
+    mode: "0644"
+
+- name: Render Grafana dashboards (minimal)
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ observability_base_dir }}/grafana/dashboards/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: "dash-node-overview.json.j2",  dest: "node-overview.json" }
+    - { src: "dash-kafka-overview.json.j2", dest: "kafka-overview.json" }
+    - { src: "dash-connect-overview.json.j2", dest: "connect-overview.json" }
+
+- name: Start observability stack (docker compose)
+  ansible.builtin.command:
+    cmd: docker compose -f "{{ observability_base_dir }}/docker-compose.yml" up -d
+  changed_when: false
+
+- name: Wait for Prometheus ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ prometheus_host_port }}/-/ready"
+    return_content: false
+    status_code: 200
+  register: prom_ready
+  retries: 20
+  delay: 3
+  until: prom_ready.status == 200
+
+- name: Wait for Alertmanager ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ alertmanager_host_port }}/-/ready"
+    return_content: false
+    status_code: 200
+  register: am_ready
+  retries: 20
+  delay: 3
+  until: am_ready.status == 200
+
+- name: Wait for Grafana login page
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ grafana_host_port }}/login"
+    return_content: false
+    status_code: [200, 302]
+  register: gf_ready
+  retries: 30
+  delay: 3
+  until: gf_ready.status in [200, 302]

@@ -1,0 +1,63 @@
+- name: Ensure exporter directory exists
+  become: true
+  file:
+    path: "{{ jmx_exporter_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Download jmx_prometheus_javaagent jar
+  become: true
+  get_url:
+    url: "{{ jmx_exporter_jar_url }}"
+    dest: "{{ jmx_exporter_dir }}/jmx_prometheus_javaagent.jar"
+    mode: "0644"
+
+- name: Render exporter config
+  become: true
+  template:
+    src: "{{ jmx_exporter_cfg }}.j2"
+    dest: "{{ jmx_exporter_dir }}/{{ jmx_exporter_cfg }}"
+    mode: "0644"
+
+- name: Ensure systemd drop-in directory exists
+  become: true
+  file:
+    path: "/etc/systemd/system/{{ kafka_service_name }}.d"
+    state: directory
+    mode: "0755"
+
+- name: Write systemd override for JMX exporter
+  become: true
+  copy:
+    dest: "/etc/systemd/system/{{ kafka_service_name }}.d/jmx_exporter.conf"
+    mode: "0644"
+    content: |
+      [Service]
+      Environment="KAFKA_OPTS=-javaagent:{{ jmx_exporter_dir }}/jmx_prometheus_javaagent.jar={{ jmx_exporter_port }}:{{ jmx_exporter_dir }}/{{ jmx_exporter_cfg }}"
+
+- name: Reload systemd
+  become: true
+  systemd:
+    daemon_reload: true
+
+- name: Restart kafka service
+  become: true
+  systemd:
+    name: "{{ kafka_service_name }}"
+    state: restarted
+    enabled: true
+
+- name: Wait for exporter port to be up
+  wait_for:
+    host: "127.0.0.1"
+    port: "{{ jmx_exporter_port }}"
+    timeout: 30
+
+- name: Smoke test metrics endpoint
+  become: true
+  shell: "curl -sf http://127.0.0.1:{{ jmx_exporter_port }}/metrics | head -n 5"
+  register: metrics_head
+  changed_when: false
+
+- debug:
+    var: metrics_head.stdout_lines

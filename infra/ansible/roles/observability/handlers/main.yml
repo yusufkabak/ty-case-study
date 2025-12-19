@@ -1,0 +1,4 @@
+---
+- name: restart observability
+  ansible.builtin.command: docker compose -f /opt/observability/docker-compose.yml up -d
+  changed_when: false

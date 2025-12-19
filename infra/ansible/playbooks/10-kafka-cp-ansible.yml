@@ -1,0 +1,45 @@
+---
+- name: Confluent Platform - Common
+  hosts: all
+  become: true
+  pre_tasks:
+    - name: Validate inventory shape when enforce_case_shape=true
+      ansible.builtin.assert:
+        that:
+          - groups['kafka_brokers'] | length == 4
+          - groups['kafka_controller'] | length == 3
+        fail_msg: "Case requires exactly 4 brokers and 3 controllers. Set enforce_case_shape=false for dev/test."
+      when: enforce_case_shape | default(false) | bool
+
+    - name: Fail fast if there is no controller group (KRaft requires controllers)
+      ansible.builtin.assert:
+        that:
+          - (groups.get('kafka_controller', []) | length) >= 1
+        fail_msg: "KRaft mode requires at least 1 controller node in [kafka_controllers]."
+      when: kraft_strict | default(true) | bool
+
+  roles:
+    - role: confluent.platform.common
+
+- name: Confluent Platform - KRaft Controllers
+  hosts: kafka_controller
+  become: true
+  roles:
+    - role: confluent.platform.kafka_controller
+
+- name: Confluent Platform - Kafka Brokers
+  hosts: kafka_brokers
+  become: true
+  roles:
+    - role: confluent.platform.kafka_broker
+  post_tasks:
+    - name: Force /etc/kafka/client.properties to use client user (health-check fix)
+      become: true
+      copy:
+        dest: /etc/kafka/client.properties
+        mode: "0644"
+        content: |
+          # Maintained by Ansible (override)
+          sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule required username="{{ kafka_client_user }}" password="{{ kafka_client_password }}";
+          sasl.mechanism={{ kafka_sasl_mechanism }}
+          security.protocol={{ kafka_security_protocol }}

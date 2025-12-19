@@ -1,0 +1,76 @@
+---
+env: dev
+timezone: Europe/Istanbul
+
+
+enforce_case_shape: false
+
+kraft_strict: true
+
+kafka_cluster_name: "trendyol-case"
+kafka_jmx_port: 9101
+controller_jmx_port: 9102
+
+security_mode: "method1"
+
+
+kafka_security_protocol: "{{ 'SASL_PLAINTEXT' if security_mode == 'method1' else 'SASL_SSL' }}"
+kafka_sasl_mechanism: "{{ 'PLAIN' if security_mode == 'method1' else 'SCRAM-SHA-512' }}"
+
+# Listener names/ports (KRaft typical)
+kafka_controller_listener_name: CONTROLLER
+kafka_controller_port: 9093
+
+kafka_broker_listener_name: BROKER
+kafka_broker_port: 9092
+
+kafka_bootstrap_servers: "{{ groups['kafka_brokers'] | map('regex_replace', '^(.*)$', '\\1:' ~ kafka_broker_port) | join(',') }}"
+
+# JMX enablement (case requires brokers + controllers)
+jmx_enabled: true
+
+# Optional: if you will use Method2 later, fill these and distribute certs/keystores.
+tls_enabled: "{{ security_mode == 'method2' }}"
+tls_ca_cert_path: /etc/kafka/secrets/ca.crt
+tls_keystore_path: /etc/kafka/secrets/kafka.keystore.jks
+tls_truststore_path: /etc/kafka/secrets/kafka.truststore.jks
+tls_keystore_password: changeit
+tls_truststore_password: changeit
+
+# Users for SASL (you can move these to Ansible Vault later)
+kafka_interbroker_user: broker
+kafka_interbroker_password: broker-secret
+kafka_client_user: client
+kafka_client_password: client-secret
+
+kafka_connect_user: connect
+kafka_connect_password: connect-secret
+
+kafka_admin_user: admin
+kafka_admin_password: admin-secret
+
+# Observability
+node_exporter_port: 9100
+prometheus_listen: "0.0.0.0:9090"
+alertmanager_listen: "0.0.0.0:9093"
+grafana_listen: "0.0.0.0:3000"
+
+
+kafka_broker_inter_broker_listener_name: BROKER
+
+kafka_broker:
+  hostname: "{{ ansible_host | default(inventory_hostname) }}"
+  port: "{{ kafka_broker_port }}"
+  listener_name: "{{ kafka_broker_listener_name }}"
+
+
+kafka_broker_listeners:
+  BROKER:
+    name: "BROKER"                            
+    port: "{{ kafka_broker_port }}"
+    ssl_enabled: "{{ tls_enabled }}"          
+    sasl_protocol: "{{ kafka_sasl_mechanism | lower }}" 
+
+# Admin API deploy (local build)
+admin_api_src_dir: "/home/vagrant/backend-api"
+admin_api_deploy_dir: "/opt/admin-api"

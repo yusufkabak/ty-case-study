@@ -1,0 +1,19 @@
+version: "3.8"
+
+services:
+  admin-api:
+    build:
+      context: /opt/admin-api
+      dockerfile: Dockerfile
+    container_name: admin-api
+    restart: unless-stopped
+    ports:
+      - "2020:2020"
+    environment:
+      - APP_KAFKA_BOOTSTRAP_SERVERS={{ kafka_bootstrap_servers }}
+      - APP_KAFKA_SECURITY_PROTOCOL={{ kafka_security_protocol }}
+{% if security_mode | default('method1') == 'method1' %}
+      - APP_KAFKA_SASL_MECHANISM={{ kafka_sasl_mechanism | default('PLAIN') }}
+      - APP_KAFKA_SASL_USERNAME={{ kafka_admin_user }}
+      - APP_KAFKA_SASL_PASSWORD={{ kafka_admin_password }}
+{% endif %}

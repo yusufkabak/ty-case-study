@@ -1,0 +1,37 @@
+---
+kafka_process_roles: "broker"
+
+# Rack awareness
+kafka_broker_rack: "{{ hostvars[inventory_hostname].rack | default(hostvars[inventory_hostname].az | default('unknown')) }}"
+
+# KRaft controller quorum voters
+kafka_controller_quorum_voters: >-
+  {%- for h in groups.get('kafka_controller', []) -%}
+  {{ (h | regex_search('([0-9]+)$') | int) }}@{{ hostvars[h].ansible_host | default(h) }}:{{ kafka_controller_port }}{%- if not loop.last -%},{%- endif -%}
+  {%- endfor -%}
+
+jmx_port: "{{ kafka_jmx_port }}"
+
+kafka_broker_custom_properties:
+  listeners: "BROKER://0.0.0.0:{{ kafka_broker_port }}"
+  #advertised.listeners: "BROKER://{{ inventory_hostname }}:{{ kafka_broker_port }}"
+  advertised.listeners: "BROKER://{{ ansible_host | default(inventory_hostname) }}:{{ kafka_broker_port }}"
+  listener.security.protocol.map: "CONTROLLER:PLAINTEXT,BROKER:SASL_PLAINTEXT"
+
+  # SASL/PLAIN
+  sasl.enabled.mechanisms: "PLAIN"
+  sasl.mechanism.inter.broker.protocol: "PLAIN"
+
+  super.users: "User:{{ kafka_admin_user }};User:{{ kafka_interbroker_user }}"
+  listener.name.broker.plain.sasl.jaas.config: >-
+    org.apache.kafka.common.security.plain.PlainLoginModule required
+    username="{{ kafka_interbroker_user }}"
+    password="{{ kafka_interbroker_password }}"
+    user_{{ kafka_interbroker_user }}="{{ kafka_interbroker_password }}"
+    user_{{ kafka_client_user }}="{{ kafka_client_password }}"
+    user_{{ kafka_connect_user }}="{{ kafka_connect_password }}"
+    user_{{ kafka_admin_user }}="{{ kafka_admin_password }}";
+
+  node.id: "{{ (inventory_hostname | regex_search('([0-9]+)$') | int) + 10 }}"
+
+

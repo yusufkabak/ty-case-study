@@ -1,0 +1,170 @@
+---
+# roles/kafka_connect_compose/tasks/main.yml
+
+- name: Ensure directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ kafka_connect_root_dir }}"
+    - "{{ kafka_connect_image_dir }}"
+    - "{{ kafka_connect_jmx_dir }}"
+
+# ---------------------------
+# JMX exporter javaagent setup
+# ---------------------------
+
+- name: Download JMX exporter javaagent jar
+  ansible.builtin.get_url:
+    url: "{{ kafka_connect_jmx_agent_url }}"
+    dest: "{{ kafka_connect_jmx_agent_jar }}"
+    mode: "0644"
+    force: true
+
+- name: Copy jar to stable name (avoid symlink issues with volume mounts)
+  ansible.builtin.copy:
+    remote_src: true
+    src: "{{ kafka_connect_jmx_agent_jar }}"
+    dest: "{{ kafka_connect_jmx_dir }}/jmx_prometheus_javaagent.jar"
+    mode: "0644"
+
+- name: Render JMX config
+  ansible.builtin.template:
+    src: connect-jmx.yml.j2
+    dest: "{{ kafka_connect_jmx_dir }}/connect-jmx.yml"
+    mode: "0644"
+
+- name: Verify JMX javaagent jar is a real jar
+  ansible.builtin.command:
+    argv:
+      - bash
+      - -lc
+      - "file {{ kafka_connect_jmx_dir }}/jmx_prometheus_javaagent.jar | grep -Eqi 'jar|java archive'"
+  changed_when: false
+
+# ---------------------------
+# Image build (HTTP Source plugin)
+# ---------------------------
+
+- name: Render Dockerfile
+  ansible.builtin.template:
+    src: Dockerfile.j2
+    dest: "{{ kafka_connect_image_dir }}/Dockerfile"
+    mode: "0644"
+
+- name: Build Kafka Connect image (contains HTTP Source connector plugin)
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - -t
+      - "{{ kafka_connect_image_name }}"
+      - --build-arg
+      - "HTTP_SOURCE_PLUGIN={{ kafka_connect_http_source_plugin }}"
+      - "{{ kafka_connect_image_dir }}"
+  register: build_out
+  changed_when: build_out.rc == 0
+
+# ---------------------------
+# Docker Compose up
+# ---------------------------
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ kafka_connect_root_dir }}/docker-compose.yml"
+    mode: "0644"
+
+- name: Check docker compose availability
+  ansible.builtin.command:
+    argv: [docker, compose, version]
+  register: compose_check
+  changed_when: false
+  failed_when: false
+
+- name: Start Kafka Connect (prefer docker compose)
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ kafka_connect_root_dir }}/docker-compose.yml"
+      - up
+      - -d
+  when: compose_check.rc == 0
+  register: compose_up
+  changed_when: compose_up.rc == 0
+
+- name: Start Kafka Connect (fallback docker-compose)
+  ansible.builtin.command:
+    argv:
+      - docker-compose
+      - -f
+      - "{{ kafka_connect_root_dir }}/docker-compose.yml"
+      - up
+      - -d
+  when: compose_check.rc != 0
+  register: compose_up_fallback
+  changed_when: compose_up_fallback.rc == 0
+
+# ---------------------------
+# Wait for REST API readiness
+# ---------------------------
+
+- name: Wait for Connect REST API to be ready (worker-1)
+  ansible.builtin.uri:
+    url: "{{ kafka_connect_rest_url }}/"
+    method: GET
+    return_content: true
+    status_code: [200]
+  register: connect_ready
+  retries: 40
+  delay: 3
+  until: connect_ready.status == 200
+
+# ---------------------------
+# Connector create/update (idempotent)
+# ---------------------------
+- name: Render connector JSON
+  ansible.builtin.template:
+    src: http-source-connector.json.j2
+    dest: "{{ kafka_connect_root_dir }}/http-source-connector.json"
+    mode: "0644"
+  when: kafka_connect_create_connector | bool
+
+- name: Read connector JSON from remote
+  ansible.builtin.slurp:
+    src: "{{ kafka_connect_root_dir }}/http-source-connector.json"
+  register: connector_json_raw
+  when: kafka_connect_create_connector | bool
+
+- name: Check if connector exists
+  ansible.builtin.uri:
+    url: "{{ kafka_connect_rest_url }}/connectors/{{ kafka_connect_connector_name }}"
+    method: GET
+    status_code: [200, 404]
+  register: connector_exists
+  when: kafka_connect_create_connector | bool
+
+- name: Create connector (POST) if not exists
+  ansible.builtin.uri:
+    url: "{{ kafka_connect_rest_url }}/connectors"
+    method: POST
+    body_format: json
+    body: "{{ connector_json_raw.content | b64decode | from_json }}"
+    status_code: [201, 409]
+  when:
+    - kafka_connect_create_connector | bool
+    - connector_exists.status == 404
+
+- name: Update connector config (PUT) if exists
+  ansible.builtin.uri:
+    url: "{{ kafka_connect_rest_url }}/connectors/{{ kafka_connect_connector_name }}/config"
+    method: PUT
+    body_format: json
+    body: "{{ (connector_json_raw.content | b64decode | from_json).config }}"
+    status_code: [200, 201]
+  when:
+    - kafka_connect_create_connector | bool
+    - connector_exists.status == 200

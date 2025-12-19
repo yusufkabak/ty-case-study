@@ -1,0 +1,55 @@
+---
+- name: Ensure admin api directory exists
+  ansible.builtin.file:
+    path: /opt/admin-api
+    state: directory
+    mode: "0755"
+
+- name: Write .dockerignore for admin api build context
+  ansible.builtin.copy:
+    dest: /opt/admin-api/.dockerignore
+    mode: "0644"
+    content: |
+      .venv
+      __pycache__
+      *.pyc
+      *.pyo
+      *.pyd
+      .pytest_cache
+      .mypy_cache
+      .ruff_cache
+      .git
+      .idea
+      .vscode
+
+- name: Copy backend-api source from controller to target node
+  ansible.builtin.copy:
+    src: "/home/vagrant/backend-api/"
+    dest: "/opt/admin-api/"
+    mode: preserve
+
+- name: Render docker-compose
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: /opt/admin-api/docker-compose.yml
+    mode: "0644"
+
+- name: Build & Up Admin API (local build)
+  ansible.builtin.command:
+    cmd: docker compose -f /opt/admin-api/docker-compose.yml up -d --build --remove-orphans
+  register: compose_up
+  changed_when: >
+    ('Creating' in compose_up.stdout) or
+    ('Recreating' in compose_up.stdout) or
+    ('Building' in compose_up.stdout) or
+    ('Starting' in compose_up.stdout)
+
+- name: Wait for Admin API health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:2020/health"
+    method: GET
+    status_code: 200
+  register: health
+  retries: 30
+  delay: 2
+  until: health.status == 200

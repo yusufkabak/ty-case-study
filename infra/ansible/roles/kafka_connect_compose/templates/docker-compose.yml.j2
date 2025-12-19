@@ -1,0 +1,128 @@
+# roles/kafka_connect_compose/templates/docker-compose.yml.j2
+services:
+  connect-1:
+    image: {{ kafka_connect_image_name }}
+    container_name: connect-1
+    hostname: connect-1
+    ports:
+      - "{{ kafka_connect_worker_1_rest_port }}:8083"
+      - "{{ kafka_connect_worker_1_metrics_port }}:{{ kafka_connect_worker_1_metrics_port }}"
+    environment:
+      CONNECT_REST_PORT: "8083"
+      CONNECT_REST_ADVERTISED_HOST_NAME: "connect-1"
+
+      CONNECT_GROUP_ID: "{{ kafka_connect_group_id }}"
+      CONNECT_BOOTSTRAP_SERVERS: "{{ kafka_bootstrap_servers }}"
+
+      CONNECT_CONFIG_STORAGE_TOPIC: "{{ kafka_connect_config_topic }}"
+      CONNECT_OFFSET_STORAGE_TOPIC: "{{ kafka_connect_offset_topic }}"
+      CONNECT_STATUS_STORAGE_TOPIC: "{{ kafka_connect_status_topic }}"
+
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+
+      CONNECT_KEY_CONVERTER: "{{ kafka_connect_key_converter }}"
+      CONNECT_VALUE_CONVERTER: "{{ kafka_connect_value_converter }}"
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+
+      CONNECT_INTERNAL_KEY_CONVERTER: "{{ kafka_connect_key_converter }}"
+      CONNECT_INTERNAL_VALUE_CONVERTER: "{{ kafka_connect_value_converter }}"
+      CONNECT_INTERNAL_KEY_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+      CONNECT_INTERNAL_VALUE_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+
+      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
+
+{% if kafka_connect_security_protocol != "PLAINTEXT" %}
+      CONNECT_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+
+      CONNECT_PRODUCER_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_PRODUCER_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_PRODUCER_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+
+      CONNECT_CONSUMER_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_CONSUMER_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_CONSUMER_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+{% endif %}
+
+      # Expose Prometheus metrics endpoint via JMX javaagent
+      KAFKA_OPTS: "-javaagent:/opt/jmx/jmx_prometheus_javaagent.jar={{ kafka_connect_worker_1_metrics_port }}:/opt/jmx/connect-jmx.yml"
+
+    volumes:
+      - "{{ kafka_connect_jmx_dir }}:/opt/jmx:ro"
+    restart: unless-stopped
+
+  connect-2:
+    image: {{ kafka_connect_image_name }}
+    container_name: connect-2
+    hostname: connect-2
+    ports:
+      - "{{ kafka_connect_worker_2_rest_port }}:8083"
+      - "{{ kafka_connect_worker_2_metrics_port }}:{{ kafka_connect_worker_2_metrics_port }}"
+    environment:
+      CONNECT_REST_PORT: "8083"
+      CONNECT_REST_ADVERTISED_HOST_NAME: "connect-2"
+
+      CONNECT_GROUP_ID: "{{ kafka_connect_group_id }}"
+      CONNECT_BOOTSTRAP_SERVERS: "{{ kafka_bootstrap_servers }}"
+
+      CONNECT_CONFIG_STORAGE_TOPIC: "{{ kafka_connect_config_topic }}"
+      CONNECT_OFFSET_STORAGE_TOPIC: "{{ kafka_connect_offset_topic }}"
+      CONNECT_STATUS_STORAGE_TOPIC: "{{ kafka_connect_status_topic }}"
+
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "{{ kafka_connect_internal_topics_rf }}"
+
+      CONNECT_KEY_CONVERTER: "{{ kafka_connect_key_converter }}"
+      CONNECT_VALUE_CONVERTER: "{{ kafka_connect_value_converter }}"
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+
+      CONNECT_INTERNAL_KEY_CONVERTER: "{{ kafka_connect_key_converter }}"
+      CONNECT_INTERNAL_VALUE_CONVERTER: "{{ kafka_connect_value_converter }}"
+      CONNECT_INTERNAL_KEY_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+      CONNECT_INTERNAL_VALUE_CONVERTER_SCHEMAS_ENABLE: "{{ kafka_connect_schemas_enable }}"
+
+      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
+
+{% if kafka_connect_security_protocol != "PLAINTEXT" %}
+      CONNECT_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+
+      CONNECT_PRODUCER_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_PRODUCER_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_PRODUCER_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+
+      CONNECT_CONSUMER_SECURITY_PROTOCOL: "{{ kafka_connect_security_protocol }}"
+      CONNECT_CONSUMER_SASL_MECHANISM: "{{ kafka_connect_sasl_mechanism }}"
+      CONNECT_CONSUMER_SASL_JAAS_CONFIG: >-
+        org.apache.kafka.common.security.plain.PlainLoginModule required
+        username="{{ kafka_connect_user }}"
+        password="{{ kafka_connect_password }}";
+{% endif %}
+
+      KAFKA_OPTS: "-javaagent:/opt/jmx/jmx_prometheus_javaagent.jar={{ kafka_connect_worker_2_metrics_port }}:/opt/jmx/connect-jmx.yml"
+
+    volumes:
+      - "{{ kafka_connect_jmx_dir }}:/opt/jmx:ro"
+    restart: unless-stopped

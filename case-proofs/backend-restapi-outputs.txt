@@ -1,0 +1,158 @@
+root@kafka-connect-1:/home/vagrant/evidence-restapi# ./script.sh
+[INFO] ADMIN_API_BASE=http://observability-1:2020
+[INFO] OUT_DIR=evidence
+
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl http://observability-1:2020/health
+--------------------------------------------------
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 16
+
+{"status":"ok"}
+
+
+--- CURL METRICS ---
+http_code=200
+time_total=0.001256
+
+[OK] Saved -> evidence/00_health.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl http://observability-1:2020/brokers
+--------------------------------------------------
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 193
+
+{"brokers":[{"host":"172.28.30.102","id":11,"port":9092},{"host":"172.28.25.123","id":12,"port":9092},{"host":"172.28.24.171","id":13,"port":9092},{"host":"172.28.29.39","id":14,"port":9092}]}
+
+
+--- CURL METRICS ---
+http_code=200
+time_total=0.002563
+
+[OK] Saved -> evidence/01_get_brokers.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl -X POST http://observability-1:2020/topics -H Content-Type: application/json -d {"topics":[{"name":"topic-1","partitions":3,"replication_factor":2}]}
+--------------------------------------------------
+HTTP/1.1 201 CREATED
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 139
+
+{"results":{"topic-1":{"error":"KafkaError{code=TOPIC_ALREADY_EXISTS,val=36,str=\"Topic 'topic-1' already exists.\"}","status":"failed"}}}
+
+
+--- CURL METRICS ---
+http_code=201
+time_total=0.005661
+
+[OK] Saved -> evidence/02_post_topic1.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl -X POST http://observability-1:2020/topics -H Content-Type: application/json -d {"topics":[{"name":"topic-2","partitions":3,"replication_factor":2}]}
+--------------------------------------------------
+HTTP/1.1 201 CREATED
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 45
+
+{"results":{"topic-2":{"status":"created"}}}
+
+
+--- CURL METRICS ---
+http_code=201
+time_total=0.060987
+
+[OK] Saved -> evidence/03_post_topic2.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl http://observability-1:2020/topics
+--------------------------------------------------
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 838
+
+{"topics":[{"name":"__connect-configs","partition_count":1,"replication_factor":3},{"name":"__connect-offsets","partition_count":25,"replication_factor":3},{"name":"__connect-status","partition_count":5,"replication_factor":3},{"name":"__consumer_offsets","partition_count":50,"replication_factor":3},{"name":"__internal_confluent_only_broker_info","partition_count":1,"replication_factor":1},{"name":"_confluent-command","partition_count":1,"replication_factor":3},{"name":"_confluent-link-metadata","partition_count":50,"replication_factor":3},{"name":"_confluent-telemetry-metrics","partition_count":12,"replication_factor":3},{"name":"confluent-telemetry-metrics","partition_count":1,"replication_factor":1},{"name":"topic-1","partition_count":1,"replication_factor":1},{"name":"topic-2","partition_count":3,"replication_factor":2}]}
+
+
+--- CURL METRICS ---
+http_code=200
+time_total=0.004209
+
+[OK] Saved -> evidence/04_get_topics.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl http://observability-1:2020/topics/topic-1
+--------------------------------------------------
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 2611
+
+{"configs":{"cleanup.policy":"delete","compression.gzip.level":"-1","compression.lz4.level":"9","compression.type":"producer","compression.zstd.level":"3","confluent.cluster.link.allow.legacy.message.format":"false","confluent.compacted.topic.prefer.tier.fetch.ms":"-1","confluent.context.name":"","confluent.key.schema.validation":"false","confluent.key.subject.name.strategy":"io.confluent.kafka.serializers.subject.TopicNameStrategy","confluent.log.cleaner.timestamp.validation.enable":"true","confluent.max.segment.ms":"9223372036854775807","confluent.min.segment.ms":"1","confluent.placement.constraints":"","confluent.prefer.tier.fetch.ms":"-1","confluent.schema.validation.context.name":"default","confluent.schema.validation.context.name.enable":"false","confluent.segment.speculative.prefetch.enable":"false","confluent.stray.log.delete.delay.ms":"604800000","confluent.stray.log.max.deletions.per.run":"72","confluent.system.time.roll.enable":"false","confluent.tier.cleaner.compact.min.efficiency":"0.5","confluent.tier.cleaner.compact.segment.min.bytes":"20971520","confluent.tier.cleaner.dual.compaction":"false","confluent.tier.cleaner.enable":"false","confluent.tier.cleaner.min.cleanable.ratio":"0.75","confluent.tier.enable":"false","confluent.tier.local.hotset.bytes":"-1","confluent.tier.local.hotset.ms":"86400000","confluent.tier.segment.hotset.roll.min.bytes":"104857600","confluent.value.schema.validation":"false","confluent.value.subject.name.strategy":"io.confluent.kafka.serializers.subject.TopicNameStrategy","delete.retention.ms":"86400000","file.delete.delay.ms":"60000","flush.messages":"9223372036854775807","flush.ms":"9223372036854775807","follower.replication.throttled.replicas":"","index.interval.bytes":"4096","leader.replication.throttled.replicas":"","local.retention.bytes":"-2","local.retention.ms":"-2","max.compaction.lag.ms":"9223372036854775807","max.message.bytes":"1048588","message.timestamp.after.max.ms":"3600000","message.timestamp.before.max.ms":"9223372036854775807","message.timestamp.type":"CreateTime","min.cleanable.dirty.ratio":"0.5","min.compaction.lag.ms":"0","min.insync.replicas":"1","preallocate":"false","remote.log.copy.disable":"false","remote.log.delete.on.disable":"false","remote.storage.enable":"false","retention.bytes":"-1","retention.ms":"604800000","segment.bytes":"1073741824","segment.index.bytes":"10485760","segment.jitter.ms":"0","segment.ms":"604800000","unclean.leader.election.enable":"false"},"name":"topic-1","partition_count":1,"partitions":[{"isr":[14],"leader":14,"partition_id":0,"replicas":[14]}],"replication_factor":1}
+
+
+--- CURL METRICS ---
+http_code=200
+time_total=0.005948
+
+[OK] Saved -> evidence/05_get_topic1.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl -X PUT http://observability-1:2020/topics/topic-1 -H Content-Type: application/json -d {"configs":{"retention.ms":"3600000","min.insync.replicas":"2"}}
+--------------------------------------------------
+HTTP/1.1 500 INTERNAL SERVER ERROR
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 65
+
+{"error":{"code":"INTERNAL_ERROR","message":"Unexpected error"}}
+
+
+--- CURL METRICS ---
+http_code=500
+time_total=0.002719
+
+[OK] Saved -> evidence/06_put_topic1_configs.txt
+==================================================
+TIME: 2025-12-17T13:45:20Z
+CMD : curl http://observability-1:2020/consumer-groups
+--------------------------------------------------
+HTTP/1.1 200 OK
+Server: gunicorn
+Date: Wed, 17 Dec 2025 13:45:20 GMT
+Connection: keep-alive
+Content-Type: application/json
+Content-Length: 96
+
+{"consumer_groups":[{"group_id":"connect-cluster","protocol_type":"connect","state":"Stable"}]}
+
+
+--- CURL METRICS ---
+http_code=200
+time_total=0.005399
+
+[OK] Saved -> evidence/07_get_consumer_groups.txt
+
+[DONE] Section A completed.

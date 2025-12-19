@@ -1,0 +1,5 @@
+kafka_connect:
+  plugin_path: /usr/share/java
+  data_dir: /var/lib/kafka-connect
+kafka_connect_user: "connect"
+kafka_connect_password: "connect-secret"

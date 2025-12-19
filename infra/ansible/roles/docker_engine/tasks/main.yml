@@ -1,0 +1,80 @@
+- name: Install Docker Engine + Compose plugin (Debian/Ubuntu) - official Docker repo (fixed)
+  become: true
+  when: ansible_os_family == "Debian"
+  block:
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+        state: present
+        update_cache: true
+
+    - name: Ensure /etc/apt/keyrings exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Remove old Docker keyring if exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings/docker.gpg
+        state: absent
+
+    - name: Download Docker GPG key (armored)
+      ansible.builtin.get_url:
+        url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+        force: true
+
+    - name: Dearmor Docker GPG key to keyring (overwrite)
+      ansible.builtin.command:
+        cmd: "gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg /etc/apt/keyrings/docker.asc"
+      register: docker_gpg_dearmor
+      changed_when: docker_gpg_dearmor.rc == 0
+
+    - name: Ensure correct permissions on Docker keyring
+      ansible.builtin.file:
+        path: /etc/apt/keyrings/docker.gpg
+        mode: "0644"
+
+    - name: Verify Docker key is present (should include F273FCD8)
+      ansible.builtin.command:
+        cmd: "gpg --show-keys --with-colons /etc/apt/keyrings/docker.gpg"
+      register: docker_key_check
+      changed_when: false
+
+    - name: Fail if Docker key not found in keyring
+      ansible.builtin.assert:
+        that:
+          - "'F273FCD8' in docker_key_check.stdout"
+        fail_msg: "Docker GPG keyring does not contain expected key (F273FCD8)."
+
+    - name: Add Docker apt repository (no cache update here)
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch={{ ansible_facts['deb_architecture'] | default('amd64') }}
+          signed-by=/etc/apt/keyrings/docker.gpg]
+          https://download.docker.com/linux/{{ ansible_distribution | lower }}
+          {{ ansible_distribution_release }} stable
+        state: present
+        filename: docker
+        update_cache: false
+
+    - name: apt update (now key + repo are in place)
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 0
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present

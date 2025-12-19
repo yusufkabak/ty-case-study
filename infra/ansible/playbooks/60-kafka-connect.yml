@@ -1,0 +1,7 @@
+---
+- name: Kafka Connect on node C (Docker Compose, JMX, HTTP Source)
+  hosts: kafka_connects
+  become: true
+  roles:
+    - docker_engine
+    - kafka_connect_compose

@@ -1,0 +1,7 @@
+---
+- name: Deploy Kafka Admin API container
+  hosts: observabilitys
+  become: true
+  roles:
+    - docker_engine
+    - admin_api

@@ -1,0 +1,10 @@
+# roles/kafka_connect_compose/templates/Dockerfile.j2
+
+FROM {{ kafka_connect_base_image }}
+
+# Install Confluent official HTTP Source Connector
+ARG HTTP_SOURCE_PLUGIN={{ kafka_connect_http_source_plugin }}
+RUN confluent-hub install --no-prompt ${HTTP_SOURCE_PLUGIN}
+
+USER root
+USER appuser

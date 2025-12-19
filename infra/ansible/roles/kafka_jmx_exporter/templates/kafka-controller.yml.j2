@@ -1,0 +1,17 @@
+startDelaySeconds: 0
+ssl: false
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  - pattern: 'kafka.controller<type=(.+), name=(.+)><>Value'
+    name: kafka_controller_$1_$2
+    type: GAUGE
+
+  - pattern: 'kafka.raft<type=(.+), name=(.+)><>Value'
+    name: kafka_raft_$1_$2
+    type: GAUGE
+
+  - pattern: 'java.lang<type=Memory><>HeapMemoryUsage.used'
+    name: jvm_memory_heap_used_bytes
+    type: GAUGE

@@ -1,0 +1,58 @@
+---
+# Where to place kafka connect runtime artifacts on the host
+kafka_connect_root_dir: /opt/kafka-connect
+kafka_connect_image_dir: "{{ kafka_connect_root_dir }}/image"
+kafka_connect_jmx_dir: "{{ kafka_connect_root_dir }}/jmx"
+
+# Docker images
+kafka_connect_base_image: "confluentinc/cp-kafka-connect:7.6.0"
+kafka_connect_image_name: "local/cp-kafka-connect-http:7.6.0"
+
+# Confluent HTTP Source Connector plugin (OFFICIAL)
+kafka_connect_http_source_plugin: "confluentinc/kafka-connect-http-source:1.0.0"
+# kafka_connect_http_source_plugin: "confluentinc/kafka-connect-http-source:latest"
+
+kafka_connect_worker_1_rest_port: 8083
+kafka_connect_worker_2_rest_port: 8084
+
+# Prometheus scrape endpoints (via jmx_prometheus_javaagent)
+kafka_connect_worker_1_metrics_port: 7071
+kafka_connect_worker_2_metrics_port: 7072
+
+# Kafka bootstrap servers (override in group_vars if you want)
+kafka_bootstrap_servers: >-
+  {{
+    groups['kafka_brokers']
+    | map('extract', hostvars, 'ansible_host')
+    | map('regex_replace', '$', ':' ~ kafka_broker_port)
+    | join(',')
+  }}
+# Connect internal topics
+kafka_connect_group_id: "connect-cluster"
+kafka_connect_config_topic: "__connect-configs"
+kafka_connect_offset_topic: "__connect-offsets"
+kafka_connect_status_topic: "__connect-status"
+kafka_connect_internal_topics_rf: 3
+
+# Converters
+kafka_connect_key_converter: "org.apache.kafka.connect.json.JsonConverter"
+kafka_connect_value_converter: "org.apache.kafka.connect.json.JsonConverter"
+kafka_connect_schemas_enable: "false"
+
+# JMX exporter agent
+kafka_connect_jmx_agent_version: "0.20.0"
+kafka_connect_jmx_agent_jar: "{{ kafka_connect_jmx_dir }}/jmx_prometheus_javaagent-{{ kafka_connect_jmx_agent_version }}.jar"
+kafka_connect_jmx_agent_url: "https://repo1.maven.org/maven2/io/prometheus/jmx/jmx_prometheus_javaagent/{{ kafka_connect_jmx_agent_version }}/jmx_prometheus_javaagent-{{ kafka_connect_jmx_agent_version }}.jar"
+
+# Connector (HTTP Source -> topic-1)
+kafka_connect_create_connector: true
+kafka_connect_connector_name: "http-topics-to-topic-1"
+kafka_connect_http_url: "http://observability-1:2020/topics"
+kafka_connect_target_topic: "topic-1"
+
+# --- Security (Method-1 example: SASL_PLAINTEXT + PLAIN) ---
+kafka_connect_security_protocol: "SASL_PLAINTEXT"
+kafka_connect_sasl_mechanism: "PLAIN"
+
+
+kafka_connect_rest_url: "http://127.0.0.1:{{ kafka_connect_worker_1_rest_port }}"

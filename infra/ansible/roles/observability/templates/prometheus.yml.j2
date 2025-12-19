@@ -1,0 +1,42 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: node_exporter
+    static_configs:
+      - targets:
+{% for h in (groups.get('kafka_brokers', []) + groups.get('kafka_controller', []) + groups.get('kafka_connect', [])) | unique %}
+          - {{ hostvars[h].ansible_host | default(h) }}:9100
+{% endfor %}
+
+  - job_name: kafka_broker_jmx
+    static_configs:
+      - targets:
+{% for h in groups.get('kafka_brokers', []) %}
+          - {{ hostvars[h].ansible_host | default(h) }}:9101
+{% endfor %}
+
+  - job_name: kafka_controller_jmx
+    static_configs:
+      - targets:
+{% for h in groups.get('kafka_controller', []) %}
+          - {{ hostvars[h].ansible_host | default(h) }}:9102
+{% endfor %}
+
+{% if groups.get('kafka_connect', []) | length > 0 %}
+  - job_name: kafka_connect_jmx
+    static_configs:
+      - targets:
+{% for h in groups.get('kafka_connect', []) %}
+          - {{ hostvars[h].ansible_host | default(h) }}:9103
+{% endfor %}
+{% endif %}

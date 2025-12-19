@@ -1,0 +1,99 @@
+---
+- name: APT | Stop unattended upgrades (avoid dpkg lock)
+  become: true
+  ansible.builtin.service:
+    name: unattended-upgrades
+    state: stopped
+    enabled: false
+  failed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | Kill stuck apt processes (best-effort)
+  become: true
+  ansible.builtin.shell: |
+    pkill -f apt.systemd.daily || true
+    pkill -f unattended-upgrade || true
+  args:
+    executable: /bin/bash
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | Remove apt/dpkg lock files (best-effort)
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /var/lib/dpkg/lock-frontend
+    - /var/lib/dpkg/lock
+    - /var/lib/apt/lists/lock
+    - /var/cache/apt/archives/lock
+  failed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | dpkg configure (best-effort)
+  become: true
+  ansible.builtin.command: dpkg --configure -a
+  changed_when: false
+  failed_when: false
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | Switch away from mirrors.edge.kernel.org (sources.list)
+  become: true
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list
+    regexp: 'https://mirrors\.edge\.kernel\.org/ubuntu'
+    replace: 'http://archive.ubuntu.com/ubuntu'
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | Switch mirror in sources.list.d (if any)
+  become: true
+  ansible.builtin.replace:
+    path: "{{ item }}"
+    regexp: 'https://mirrors\.edge\.kernel\.org/ubuntu'
+    replace: 'http://archive.ubuntu.com/ubuntu'
+  loop: "{{ lookup('ansible.builtin.fileglob', '/etc/apt/sources.list.d/*.list', wantlist=True) }}"
+  when: ansible_facts.os_family == "Debian"
+
+- name: APT | Clean & update cache
+  become: true
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 0
+
+- name: Install base packages
+  ansible.builtin.package:
+    name:
+      - curl
+      - jq
+      - unzip
+      - tar
+    state: present
+
+- name: Ensure time is correct (chrony)
+  ansible.builtin.package:
+    name: chrony
+    state: present
+
+- name: Enable chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Set vm.max_map_count (safe default)
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "262144"
+    state: present
+    reload: true
+
+- name: "DNS Yokluğunda /etc/hosts Dosyasını Güncelle"
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: "^{{ hostvars[item]['ansible_host'] }} {{ item }}$"
+    line: "{{ hostvars[item]['ansible_host'] }} {{ item }}"
+    state: present
+  loop: "{{ groups['all'] }}"
+  tags: always

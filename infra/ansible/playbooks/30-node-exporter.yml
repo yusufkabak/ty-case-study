@@ -1,0 +1,6 @@
+---
+- name: Install node_exporter everywhere required
+  hosts: kafka_brokers:kafka_controller:kafka_connect
+  become: true
+  roles:
+    - node_exporter

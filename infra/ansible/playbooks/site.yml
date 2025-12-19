@@ -1,0 +1,8 @@
+---
+- import_playbook: 00-bootstrap.yml
+- import_playbook: 10-kafka-cp-ansible.yml
+- import_playbook: 20-kafka-jmx-exporter.yml
+- import_playbook: 30-node-exporter.yml
+- import_playbook: 40-observability.yml
+- import_playbook: 50-admin-api.yml
+- import_playbook: 60-kafka-connect.yml
